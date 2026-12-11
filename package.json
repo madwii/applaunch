@@ -1,0 +1,35 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "raycast-apps",
+  "title": "AppLaunch",
+  "description": "Список программ из Applications и быстрый запуск по своим папкам",
+  "icon": "icon.png",
+  "author": "kor",
+  "license": "MIT",
+  "platforms": ["macOS"],
+  "categories": ["Applications", "System"],
+  "commands": [
+    {
+      "name": "apps",
+      "title": "AppLaunch",
+      "subtitle": "Applications",
+      "description": "Открыть программу. Enter запускает сразу.",
+      "mode": "view",
+      "keywords": ["launchpad", "приложения", "apps", "applaunch"]
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.103.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "typescript": "^5.8.0"
+  },
+  "scripts": {
+    "dev": "ray develop",
+    "build": "ray build",
+    "check": "tsc --noEmit",
+    "test": "node --test tests/filter.test.ts"
+  }
+}

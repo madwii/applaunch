@@ -119,7 +119,7 @@ export default function Command() {
   async function deleteFolder(folder: Folder) {
     const ok = await confirmAlert({
       title: "Удалить папку?",
-      message: `«${folder.name}» исчезнет. Программы останутся в списке «Все».`,
+      message: `«${folder.name}» исчезнет. Программы останутся в списке «All».`,
       primaryAction: { title: "Удалить", style: Alert.ActionStyle.Destructive },
     });
     if (!ok) return;
@@ -145,7 +145,7 @@ export default function Command() {
       searchBarPlaceholder="Найти программу"
       searchBarAccessory={
         <List.Dropdown tooltip="Папка" value={folderId} onChange={setFolderId}>
-          <List.Dropdown.Item title="Все" value={ALL} icon={Icon.AppWindow} />
+          <List.Dropdown.Item title="All" value={ALL} icon={Icon.AppWindow} />
           {store.folders.map((folder) => (
             <List.Dropdown.Item key={folder.id} title={folder.name} value={folder.id} icon={Icon.Folder} />
           ))}

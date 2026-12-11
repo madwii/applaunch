@@ -1,6 +1,6 @@
 # AppLaunch
 
-Список программ из `/Applications` и `/System/Applications` прямо в Raycast. Enter открывает выбранную. Свои папки — фильтр справа.
+Удобный способ увидеть все программы, которого сейчас нет в Launchpad: список из `/Applications` и `/System/Applications` прямо в Raycast. Enter открывает выбранную. Свои папки — фильтр справа.
 
 ![AppLaunch](media/screenshot.png)
 

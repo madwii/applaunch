@@ -14,18 +14,18 @@ const store: Store = {
     { id: "f_browser_apps", name: "Browser Apps" },
   ],
   byPath: {
-    "/Applications/Steam.app": "f_games",
-    "/Applications/Firefox.app": "f_browsers",
-    "/Applications/Noir.app": "f_browser_apps",
-    "/Applications/Reeder.app": "missing",
+    "/Applications/Game.app": "f_games",
+    "/Applications/Browser.app": "f_browsers",
+    "/Applications/Helper.app": "f_browser_apps",
+    "/Applications/Unread.app": "missing",
   },
 };
 
 const apps = [
-  { path: "/Applications/Steam.app", name: "Steam" },
-  { path: "/Applications/Firefox.app", name: "Firefox" },
-  { path: "/Applications/Noir.app", name: "Noir" },
-  { path: "/System/Applications/Mail.app", name: "Mail" },
+  { path: "/Applications/Game.app", name: "Game" },
+  { path: "/Applications/Browser.app", name: "Browser" },
+  { path: "/Applications/Helper.app", name: "Helper" },
+  { path: "/Applications/Loose.app", name: "Loose" },
 ];
 
 test("название папки приводится к нижнему регистру", () => {
@@ -41,8 +41,8 @@ test("существующие папки становятся строчным�
       { id: "f_empty", name: "   " },
     ],
     byPath: {
-      "/Applications/Steam.app": "f_games",
-      "/Applications/PlayCover.app": "f_games_2",
+      "/Applications/Game.app": "f_games",
+      "/Applications/Other.app": "f_games_2",
       "/Applications/Gone.app": "f_empty",
     },
   });
@@ -50,15 +50,15 @@ test("существующие папки становятся строчным�
   assert.equal(normalized.changed, true);
   assert.deepEqual(normalized.store.folders, [{ id: "f_games", name: "games" }]);
   assert.deepEqual(normalized.store.byPath, {
-    "/Applications/Steam.app": "f_games",
-    "/Applications/PlayCover.app": "f_games",
+    "/Applications/Game.app": "f_games",
+    "/Applications/Other.app": "f_games",
   });
 });
 
 test("уже строчные имена не помечаются как изменённые", () => {
   const current: Store = {
     folders: [{ id: "f_games", name: "games" }],
-    byPath: { "/Applications/Steam.app": "f_games" },
+    byPath: { "/Applications/Game.app": "f_games" },
   };
   const normalized = lowercaseFolders(current);
   assert.equal(normalized.changed, false);
@@ -68,16 +68,16 @@ test("уже строчные имена не помечаются как изм
 test("#games оставляет только программы из папки games", () => {
   const lowered = lowercaseFolders(store).store;
   const found = appsInFolders(apps, lowered, "#games").map((app) => app.name);
-  assert.deepEqual(found, ["Steam"]);
+  assert.deepEqual(found, ["Game"]);
 });
 
 test("# ищет по части имени папки и игнорирует программы без папки", () => {
   const lowered = lowercaseFolders(store).store;
   const found = appsInFolders(apps, lowered, "#browser").map((app) => app.name);
-  assert.deepEqual(found, ["Firefox", "Noir"]);
+  assert.deepEqual(found, ["Browser", "Helper"]);
   assert.deepEqual(
     appsInFolders(apps, lowered, "#").map((app) => app.name),
-    ["Steam", "Firefox", "Noir"],
+    ["Game", "Browser", "Helper"],
   );
   assert.deepEqual(appsInFolders(apps, lowered, "#нет такой"), []);
 });

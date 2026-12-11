@@ -30,6 +30,6 @@
     "dev": "ray develop",
     "build": "ray build",
     "check": "tsc --noEmit",
-    "test": "node --test tests/filter.test.ts"
+    "test": "node --test tests/*.test.ts"
   }
 }

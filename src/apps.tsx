@@ -13,6 +13,7 @@ import {
 } from "@raycast/api";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parentLabel } from "./filter";
+import { appsInFolders, folderTitle, lowercaseFolders } from "./folders";
 import { loadApps } from "./load-apps";
 import { Folder, newFolderId, loadStore, saveStore, Store } from "./storage";
 
@@ -23,6 +24,7 @@ export default function Command() {
   const [apps, setApps] = useState<Application[]>([]);
   const [store, setStore] = useState<Store>({ folders: [], byPath: {} });
   const [folderId, setFolderId] = useState(ALL);
+  const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const storeRef = useRef(store);
   storeRef.current = store;
@@ -30,10 +32,13 @@ export default function Command() {
   useEffect(() => {
     let cancelled = false;
     Promise.all([loadApps(), loadStore()])
-      .then(([nextApps, nextStore]) => {
+      .then(async ([nextApps, loaded]) => {
+        if (cancelled) return;
+        const normalized = lowercaseFolders(loaded);
+        if (normalized.changed) await saveStore(normalized.store);
         if (cancelled) return;
         setApps(nextApps);
-        setStore(nextStore);
+        setStore(normalized.store);
       })
       .catch(async (error: unknown) => {
         await showToast({
@@ -79,12 +84,12 @@ export default function Command() {
   }
 
   async function createFolder(name: string, assignPath?: string): Promise<boolean> {
-    const trimmed = name.trim();
+    const trimmed = folderTitle(name);
     if (!trimmed) {
       await showToast({ style: Toast.Style.Failure, title: "Нужно название" });
       return false;
     }
-    if (storeRef.current.folders.some((folder) => folder.name.toLowerCase() === trimmed.toLowerCase())) {
+    if (storeRef.current.folders.some((folder) => folder.name === trimmed)) {
       await showToast({ style: Toast.Style.Failure, title: "Такая папка уже есть" });
       return false;
     }
@@ -98,14 +103,12 @@ export default function Command() {
   }
 
   async function renameFolder(id: string, name: string): Promise<boolean> {
-    const trimmed = name.trim();
+    const trimmed = folderTitle(name);
     if (!trimmed) {
       await showToast({ style: Toast.Style.Failure, title: "Нужно название" });
       return false;
     }
-    const taken = storeRef.current.folders.some(
-      (folder) => folder.id !== id && folder.name.toLowerCase() === trimmed.toLowerCase(),
-    );
+    const taken = storeRef.current.folders.some((folder) => folder.id !== id && folder.name === trimmed);
     if (taken) {
       await showToast({ style: Toast.Style.Failure, title: "Такая папка уже есть" });
       return false;
@@ -138,11 +141,16 @@ export default function Command() {
   }
 
   const selectedFolder = store.folders.find((folder) => folder.id === folderId);
+  const folderSearch = query.trimStart().startsWith("#");
+  const shown = folderSearch ? appsInFolders(apps, store, query) : visible;
 
   return (
     <List
       isLoading={isLoading}
-      searchBarPlaceholder="Найти программу"
+      searchText={query}
+      onSearchTextChange={setQuery}
+      filtering={!folderSearch}
+      searchBarPlaceholder="Найти программу или #папку"
       searchBarAccessory={
         <List.Dropdown tooltip="Папка" value={folderId} onChange={setFolderId}>
           <List.Dropdown.Item title="All" value={ALL} icon={Icon.AppWindow} />
@@ -152,7 +160,7 @@ export default function Command() {
         </List.Dropdown>
       }
     >
-      {visible.map((app) => {
+      {shown.map((app) => {
         const assigned = store.folders.find((folder) => folder.id === store.byPath[app.path]);
         const where = parentLabel(app.path);
         return (
@@ -212,10 +220,12 @@ export default function Command() {
           />
         );
       })}
-      {!isLoading && visible.length === 0 && (
+      {!isLoading && shown.length === 0 && (
         <List.EmptyView
-          title={folderId === ALL ? "Программ не найдено" : "В этой папке пусто"}
-          description={folderId === ALL ? undefined : "Переложи сюда программу через действие «В папку»"}
+          title={folderSearch ? "Папка не найдена" : folderId === ALL ? "Программ не найдено" : "В этой папке пусто"}
+          description={
+            folderSearch || folderId === ALL ? undefined : "Переложи сюда программу через действие «В папку»"
+          }
         />
       )}
     </List>

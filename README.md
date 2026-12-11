@@ -6,22 +6,22 @@
 
 ## 📦 Установка
 
-Нужны macOS, [Raycast](https://www.raycast.com/) и Node.js 22 или новее.
+Нужны macOS, открытый [Raycast](https://www.raycast.com/) с входом в аккаунт и Node.js 22.14 или новее.
 
 ```bash
 git clone https://github.com/madwii/applaunch.git
 cd applaunch
 npm install
-npm run build
+npm run dev
 ```
 
-Дальше в Raycast: Settings → Extensions → «+» → Import Extension и укажи папку `applaunch`.
+Команда собирает расширение и сама добавляет его в Raycast. В поиске набери `AppLaunch`.
 
-В поиске Raycast набери `AppLaunch`.
+Когда список открылся, в терминале нажми Ctrl+C. Расширение останется. Папку `applaunch` не удаляй: без неё Raycast не соберёт команду заново.
 
-Если команда пишет, что нет исполняемого файла, ещё раз выполни `npm run build` в папке репозитория и открой AppLaunch снова.
+Если Raycast пишет, что нет исполняемого файла, снова выполни `npm run dev` и дождись сообщения, что сборка готова.
 
-`npm run dev` оставляет сборку следящей за правками. Для обычной работы достаточно одной сборки.
+`npm run build` только проверяет, что проект собирается. В Raycast команду он не добавляет.
 
 ## ✨ Как пользоваться
 

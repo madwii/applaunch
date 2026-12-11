@@ -150,7 +150,7 @@ export default function Command() {
       searchText={query}
       onSearchTextChange={setQuery}
       filtering={!folderSearch}
-      searchBarPlaceholder="Найти программу или #папку"
+      searchBarPlaceholder="Search apps or #folder"
       searchBarAccessory={
         <List.Dropdown tooltip="Папка" value={folderId} onChange={setFolderId}>
           <List.Dropdown.Item title="All" value={ALL} icon={Icon.AppWindow} />

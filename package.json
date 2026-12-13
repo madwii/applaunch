@@ -23,9 +23,9 @@
       "name": "showVersions",
       "type": "checkbox",
       "required": false,
-      "title": "Версия",
-      "label": "Показывать версию",
-      "description": "Номер версии справа, левее папки",
+      "title": "Version",
+      "label": "Show version",
+      "description": "Version number on the right, before the folder",
       "default": true
     }
   ],

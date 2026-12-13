@@ -43,6 +43,15 @@ test("запись папки удаляется только у пропавш�
     assert.equal(cleaned.byPath["/Volumes/Missing/App.app"], "personal");
     assert.equal(cleaned.folders.length, 1);
     assert.equal(dropMissingAssignments(cleaned, []), cleaned);
+
+    const nested = join(goneRoot, "Nested");
+    const nestedApp = join(nested, "Gone.app");
+    const withParent = dropMissingAssignments(
+      { folders: store.folders, byPath: { [nestedApp]: "design" } },
+      [goneRoot, nested],
+    );
+    assert.equal(withParent.byPath[nestedApp], undefined);
+    assert.equal(withParent.folders[0].name, "design");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

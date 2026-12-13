@@ -49,6 +49,14 @@ test("настройки выбирают папки поиска", () => {
   assert.deepEqual(searchRoots({ includeApplications: false, includeSystemApplications: false, extraDirectory: "" }), []);
 });
 
+test("похожий префикс папки не захватывает чужой путь", () => {
+  const roots = ["/Applications", "/Volumes/Disk"];
+  assert.equal(isListedApp("/Applications Backup/Safari.app", roots), false);
+  assert.equal(isListedApp("/Volumes/Disk-2/Safari.app", roots), false);
+  assert.equal(isListedApp("/Applications/Foo.app/Bar.app", roots), true);
+  assert.equal(isListedApp("/Applications/Foo.app/Contents/Bar.app", roots), false);
+});
+
 test("показывает папку, в которой лежит программа", () => {
   assert.equal(parentLabel("/Applications/Safari.app"), undefined);
   assert.equal(parentLabel("/Applications/Utilities/Terminal.app"), "Utilities");

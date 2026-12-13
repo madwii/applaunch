@@ -49,6 +49,24 @@ export function lowercaseFolders(store: Store): { store: Store; changed: boolean
   return { store: { folders, byPath }, changed };
 }
 
+export function assign(current: Store, path: string, folderId: string): Store {
+  return { ...current, byPath: { ...current.byPath, [path]: folderId } };
+}
+
+export function unassign(current: Store, path: string): Store {
+  const byPath = { ...current.byPath };
+  delete byPath[path];
+  return { ...current, byPath };
+}
+
+export function removeFolder(current: Store, folderId: string): Store {
+  const byPath: Record<string, string> = {};
+  for (const [path, id] of Object.entries(current.byPath)) {
+    if (id !== folderId) byPath[path] = id;
+  }
+  return { folders: current.folders.filter((folder) => folder.id !== folderId), byPath };
+}
+
 export function appsInFolders<T extends { path: string }>(apps: T[], store: Store, query: string): T[] {
   const tag = query.trim().slice(1).trim().toLowerCase();
   const names = new Map(store.folders.map((folder) => [folder.id, folder.name]));

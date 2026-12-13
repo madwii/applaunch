@@ -10,16 +10,18 @@ type Assigned = { byPath: Record<string, string> };
 
 /**
  * Drop folder assignments whose app file is gone.
- * Keeps an assignment when its scan folder is missing or was not scanned:
+ * Keeps an assignment when no scanned folder that covers it is still on disk:
  * an ejected disk or a turned-off checkbox is not a deleted app.
+ * A missing nested folder does not protect the assignment if a parent scan folder remains.
  */
 export function dropMissingAssignments<T extends Assigned>(store: T, roots: readonly string[]): T {
   if (roots.length === 0) return store;
   const byPath: Record<string, string> = {};
   let changed = false;
   for (const [appPath, folderId] of Object.entries(store.byPath)) {
-    const root = scannedRoot(appPath, roots);
-    if (root && existsSync(root) && !isInstalledBundle(appPath)) {
+    const covers = coveringRoots(appPath, roots);
+    const scanned = covers.some((root) => existsSync(root));
+    if (scanned && !isInstalledBundle(appPath)) {
       changed = true;
       continue;
     }
@@ -29,14 +31,12 @@ export function dropMissingAssignments<T extends Assigned>(store: T, roots: read
   return { ...store, byPath };
 }
 
-function scannedRoot(appPath: string, roots: readonly string[]): string | undefined {
+function coveringRoots(appPath: string, roots: readonly string[]): string[] {
   const path = (appPath.endsWith("/") ? appPath.slice(0, -1) : appPath).normalize("NFC");
-  let best: string | undefined;
+  const found: string[] = [];
   for (const root of roots) {
     const normalized = (root.endsWith("/") ? root.slice(0, -1) : root).normalize("NFC");
-    const prefix = `${normalized}/`;
-    if (!path.startsWith(prefix)) continue;
-    if (!best || prefix.length > best.length) best = normalized;
+    if (path.startsWith(`${normalized}/`)) found.push(normalized);
   }
-  return best;
+  return found;
 }

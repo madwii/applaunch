@@ -15,9 +15,10 @@ import {
 import { existsSync, watch, type FSWatcher } from "node:fs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parentLabel, ScanChoice, searchRoots } from "./filter";
-import { appsInFolders, folderTitle, lowercaseFolders } from "./folders";
+import { appsInFolders, assign, folderTitle, lowercaseFolders, removeFolder, unassign } from "./folders";
 import { dropMissingAssignments } from "./installed";
 import { ListedApp, loadApps } from "./load-apps";
+import { rowAccessories } from "./row";
 import { Folder, newFolderId, loadShowVersions, loadStore, saveShowVersions, saveStore, Store } from "./storage";
 
 const ALL = "all";
@@ -193,13 +194,7 @@ export default function Command() {
     });
     if (!ok) return;
 
-    await update((current) => {
-      const byPath: Record<string, string> = {};
-      for (const [path, id] of Object.entries(current.byPath)) {
-        if (id !== folder.id) byPath[path] = id;
-      }
-      return { folders: current.folders.filter((item) => item.id !== folder.id), byPath };
-    });
+    await update((current) => removeFolder(current, folder.id));
   }
 
   function askFolderName(heading: string, initial: string, onSave: (name: string) => Promise<boolean>) {
@@ -349,24 +344,6 @@ function FolderActions(props: { onRename: () => void; onDelete: () => void; dele
       {props.deleteFirst ? rename : remove}
     </ActionPanel.Section>
   );
-}
-
-function rowAccessories(version?: string, folder?: string) {
-  const accessories = [];
-  if (version) accessories.push({ text: version });
-  if (version && folder) accessories.push({ text: "|" });
-  if (folder) accessories.push({ text: folder });
-  return accessories.length > 0 ? accessories : undefined;
-}
-
-function assign(current: Store, path: string, folderId: string): Store {
-  return { ...current, byPath: { ...current.byPath, [path]: folderId } };
-}
-
-function unassign(current: Store, path: string): Store {
-  const byPath = { ...current.byPath };
-  delete byPath[path];
-  return { ...current, byPath };
 }
 
 function FolderNameForm(props: { heading: string; initial: string; onSave: (name: string) => Promise<boolean> }) {

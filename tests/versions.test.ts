@@ -23,4 +23,10 @@ test("читает версию, в том числе у пути с пробе�
   assert.equal(versions.has("/Applications/Empty.app"), false);
   assert.equal(versions.get("/Users/example/.Trash/Old.app"), "1.0");
   assert.equal(versions.size, 4);
+
+  const again = versionByPath(
+    ["/Applications/Safari.app   kMDItemVersion = 1.0", "/Applications/Safari.app   kMDItemVersion = 2.0"].join("\n"),
+  );
+  assert.equal(again.get("/Applications/Safari.app"), "2.0");
+  assert.equal(versionByPath('/Applications/Blank.app   kMDItemVersion = ""').size, 0);
 });

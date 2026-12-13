@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { appsInFolders, folderTitle, lowercaseFolders } from "../src/folders.ts";
+import { appsInFolders, assign, folderTitle, lowercaseFolders, removeFolder, unassign } from "../src/folders.ts";
 
 type Store = {
   folders: { id: string; name: string }[];
@@ -80,4 +80,29 @@ test("# ищет по части имени папки и игнорирует �
     ["Game", "Browser", "Helper"],
   );
   assert.deepEqual(appsInFolders(apps, lowered, "#нет такой"), []);
+  assert.deepEqual(appsInFolders(apps, lowered, "#  GAMES ").map((app) => app.name), ["Game"]);
+});
+
+test("программа лежит только в одной папке, удаление папки не трогает остальные", () => {
+  const start: Store = {
+    folders: [
+      { id: "design", name: "design" },
+      { id: "games", name: "games" },
+    ],
+    byPath: { "/Applications/Photoshop.app": "design", "/Applications/Game.app": "games" },
+  };
+  const moved = assign(start, "/Applications/Photoshop.app", "games");
+  assert.equal(moved.byPath["/Applications/Photoshop.app"], "games");
+  assert.equal(Object.keys(moved.byPath).length, 2);
+  const cleared = unassign(moved, "/Applications/Photoshop.app");
+  assert.equal(cleared.byPath["/Applications/Photoshop.app"], undefined);
+  const removed = removeFolder(start, "design");
+  assert.deepEqual(removed.folders, [{ id: "games", name: "games" }]);
+  assert.deepEqual(removed.byPath, { "/Applications/Game.app": "games" });
+  const emptied = removeFolder(
+    { folders: [{ id: "design", name: "design" }], byPath: {} },
+    "design",
+  );
+  assert.deepEqual(emptied.folders, []);
+  assert.deepEqual(emptied.byPath, {});
 });

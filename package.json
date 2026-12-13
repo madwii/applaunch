@@ -13,7 +13,7 @@
       "name": "apps",
       "title": "AppLaunch",
       "subtitle": "Applications",
-      "description": "Открыть программу. Enter запускает сразу.",
+      "description": "Open an app. Enter launches it right away.",
       "mode": "view",
       "keywords": ["launchpad", "приложения", "apps", "applaunch"]
     }

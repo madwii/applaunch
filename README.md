@@ -8,7 +8,7 @@
 
 Нужны macOS, открытый [Raycast](https://www.raycast.com/) с входом в аккаунт и Node.js 22.22.2 или новее.
 
-Текущий релиз исходников: [v1.0.0](https://github.com/madwii/applaunch/releases/tag/v1.0.0).
+Текущий релиз исходников: [v1.0.1](https://github.com/madwii/applaunch/releases/tag/v1.0.1).
 
 ```bash
 git clone https://github.com/madwii/applaunch.git

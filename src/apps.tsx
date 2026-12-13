@@ -60,8 +60,8 @@ export default function Command() {
       .catch(async (error: unknown) => {
         await showToast({
           style: Toast.Style.Failure,
-          title: "Не удалось прочитать программы",
-          message: error instanceof Error ? error.message : "Неизвестная ошибка",
+          title: "Couldn't read the apps",
+          message: error instanceof Error ? error.message : "Unknown error",
         });
       })
       .finally(() => {
@@ -93,8 +93,8 @@ export default function Command() {
     } catch (error: unknown) {
       await showToast({
         style: Toast.Style.Failure,
-        title: "Не удалось сохранить папки",
-        message: error instanceof Error ? error.message : "Неизвестная ошибка",
+        title: "Couldn't save the folders",
+        message: error instanceof Error ? error.message : "Unknown error",
       });
       return false;
     }
@@ -103,11 +103,11 @@ export default function Command() {
   async function createFolder(name: string, assignPath?: string): Promise<boolean> {
     const trimmed = folderTitle(name);
     if (!trimmed) {
-      await showToast({ style: Toast.Style.Failure, title: "Нужно название" });
+      await showToast({ style: Toast.Style.Failure, title: "Name is required" });
       return false;
     }
     if (storeRef.current.folders.some((folder) => folder.name === trimmed)) {
-      await showToast({ style: Toast.Style.Failure, title: "Такая папка уже есть" });
+      await showToast({ style: Toast.Style.Failure, title: "That folder already exists" });
       return false;
     }
 
@@ -122,12 +122,12 @@ export default function Command() {
   async function renameFolder(id: string, name: string): Promise<boolean> {
     const trimmed = folderTitle(name);
     if (!trimmed) {
-      await showToast({ style: Toast.Style.Failure, title: "Нужно название" });
+      await showToast({ style: Toast.Style.Failure, title: "Name is required" });
       return false;
     }
     const taken = storeRef.current.folders.some((folder) => folder.id !== id && folder.name === trimmed);
     if (taken) {
-      await showToast({ style: Toast.Style.Failure, title: "Такая папка уже есть" });
+      await showToast({ style: Toast.Style.Failure, title: "That folder already exists" });
       return false;
     }
     return update((current) => ({
@@ -138,9 +138,9 @@ export default function Command() {
 
   async function deleteFolder(folder: Folder) {
     const ok = await confirmAlert({
-      title: "Удалить папку?",
-      message: `«${folder.name}» исчезнет. Программы останутся в списке «All».`,
-      primaryAction: { title: "Удалить", style: Alert.ActionStyle.Destructive },
+      title: "Delete folder?",
+      message: `"${folder.name}" will be removed. Apps stay in All.`,
+      primaryAction: { title: "Delete", style: Alert.ActionStyle.Destructive },
     });
     if (!ok) return;
 
@@ -169,7 +169,7 @@ export default function Command() {
       filtering={!folderSearch}
       searchBarPlaceholder="Search apps or #folder"
       searchBarAccessory={
-        <List.Dropdown tooltip="Папка" value={folderId} onChange={setFolderId}>
+        <List.Dropdown tooltip="Folder" value={folderId} onChange={setFolderId}>
           <List.Dropdown.Item title="All" value={ALL} icon={Icon.AppWindow} />
           {store.folders.map((folder) => (
             <List.Dropdown.Item key={folder.id} title={folder.name} value={folder.id} icon={Icon.Folder} />
@@ -189,11 +189,11 @@ export default function Command() {
             accessories={rowAccessories(showVersions ? app.version : undefined, assigned?.name)}
             actions={
               <ActionPanel>
-                <Action.Open title="Открыть" target={app.path} />
-                <ActionPanel.Submenu title="В папку" icon={Icon.Folder}>
+                <Action.Open title="Open" target={app.path} />
+                <ActionPanel.Submenu title="Move to folder" icon={Icon.Folder}>
                   {assigned && (
                     <Action
-                      title="Без папки"
+                      title="No folder"
                       icon={Icon.Minus}
                       onAction={() => update((current) => unassign(current, app.path))}
                     />
@@ -207,12 +207,12 @@ export default function Command() {
                     />
                   ))}
                   <Action
-                    title="Новая папка…"
+                    title="New folder…"
                     icon={Icon.Plus}
-                    onAction={() => askFolderName("Новая папка", "", (name) => createFolder(name, app.path))}
+                    onAction={() => askFolderName("New folder", "", (name) => createFolder(name, app.path))}
                   />
                 </ActionPanel.Submenu>
-                <Action.ShowInFinder title="Показать в Finder" path={app.path} />
+                <Action.ShowInFinder title="Show in Finder" path={app.path} />
                 {showVersions !== null && (
                   <ActionPanel.Section>
                     <Action
@@ -227,23 +227,14 @@ export default function Command() {
                   </ActionPanel.Section>
                 )}
                 {selectedFolder && (
-                  <ActionPanel.Section>
-                    <Action
-                      title="Переименовать папку"
-                      icon={Icon.Pencil}
-                      onAction={() =>
-                        askFolderName("Переименовать папку", selectedFolder.name, (name) =>
-                          renameFolder(selectedFolder.id, name),
-                        )
-                      }
-                    />
-                    <Action
-                      title="Удалить папку"
-                      icon={Icon.Trash}
-                      style={Action.Style.Destructive}
-                      onAction={() => deleteFolder(selectedFolder)}
-                    />
-                  </ActionPanel.Section>
+                  <FolderActions
+                    onRename={() =>
+                      askFolderName("Rename folder", selectedFolder.name, (name) =>
+                        renameFolder(selectedFolder.id, name),
+                      )
+                    }
+                    onDelete={() => deleteFolder(selectedFolder)}
+                  />
                 )}
               </ActionPanel>
             }
@@ -254,23 +245,51 @@ export default function Command() {
         <List.EmptyView
           title={
             roots.length === 0
-              ? "Папка не выбрана"
+              ? "No folder selected"
               : folderSearch
-                ? "Папка не найдена"
+                ? "No folder found"
                 : folderId === ALL
-                  ? "Программ не найдено"
-                  : "В этой папке пусто"
+                  ? "No apps found"
+                  : "This folder is empty"
           }
           description={
             roots.length === 0
               ? "Raycast Settings → Extensions → AppLaunch"
               : folderSearch || folderId === ALL
                 ? undefined
-                : "Переложи сюда программу через действие «В папку»"
+                : "Move an app here with Move to folder"
+          }
+          actions={
+            selectedFolder && !folderSearch ? (
+              <ActionPanel>
+                <FolderActions
+                  deleteFirst
+                  onRename={() =>
+                    askFolderName("Rename folder", selectedFolder.name, (name) =>
+                      renameFolder(selectedFolder.id, name),
+                    )
+                  }
+                  onDelete={() => deleteFolder(selectedFolder)}
+                />
+              </ActionPanel>
+            ) : undefined
           }
         />
       )}
     </List>
+  );
+}
+
+function FolderActions(props: { onRename: () => void; onDelete: () => void; deleteFirst?: boolean }) {
+  const rename = <Action title="Rename folder" icon={Icon.Pencil} onAction={props.onRename} />;
+  const remove = (
+    <Action title="Delete folder" icon={Icon.Trash} style={Action.Style.Destructive} onAction={props.onDelete} />
+  );
+  return (
+    <ActionPanel.Section>
+      {props.deleteFirst ? remove : rename}
+      {props.deleteFirst ? rename : remove}
+    </ActionPanel.Section>
   );
 }
 
@@ -301,7 +320,7 @@ function FolderNameForm(props: { heading: string; initial: string; onSave: (name
       actions={
         <ActionPanel>
           <Action.SubmitForm
-            title="Сохранить"
+            title="Save"
             onSubmit={async (values: { name: string }) => {
               const ok = await props.onSave(values.name);
               if (ok) pop();
@@ -310,7 +329,7 @@ function FolderNameForm(props: { heading: string; initial: string; onSave: (name
         </ActionPanel>
       }
     >
-      <Form.TextField id="name" title="Название" defaultValue={props.initial} autoFocus />
+      <Form.TextField id="name" title="Name" defaultValue={props.initial} autoFocus />
     </Form>
   );
 }

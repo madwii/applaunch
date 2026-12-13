@@ -6,12 +6,13 @@ import {
   Form,
   Icon,
   List,
+  getPreferenceValues,
   showToast,
   Toast,
   useNavigation,
 } from "@raycast/api";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { parentLabel } from "./filter";
+import { parentLabel, ScanChoice, searchRoots } from "./filter";
 import { appsInFolders, folderTitle, lowercaseFolders } from "./folders";
 import { ListedApp, loadApps } from "./load-apps";
 import { Folder, newFolderId, loadShowVersions, loadStore, saveShowVersions, saveStore, Store } from "./storage";
@@ -26,6 +27,7 @@ export default function Command() {
   const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [showVersions, setShowVersions] = useState<boolean | null>(null);
+  const roots = useMemo(() => searchRoots(getPreferenceValues<ScanChoice>()), []);
   const storeRef = useRef(store);
   storeRef.current = store;
 
@@ -46,7 +48,7 @@ export default function Command() {
   useEffect(() => {
     if (showVersions === null) return;
     let cancelled = false;
-    Promise.all([loadApps(showVersions), loadStore()])
+    Promise.all([loadApps(showVersions, roots), loadStore()])
       .then(async ([nextApps, loaded]) => {
         if (cancelled) return;
         const normalized = lowercaseFolders(loaded);
@@ -68,7 +70,7 @@ export default function Command() {
     return () => {
       cancelled = true;
     };
-  }, [showVersions]);
+  }, [showVersions, roots]);
 
   useEffect(() => {
     if (folderId !== ALL && !store.folders.some((folder) => folder.id === folderId)) {
@@ -177,7 +179,7 @@ export default function Command() {
     >
       {shown.map((app) => {
         const assigned = store.folders.find((folder) => folder.id === store.byPath[app.path]);
-        const where = parentLabel(app.path);
+        const where = parentLabel(app.path, roots);
         return (
           <List.Item
             key={app.path}
@@ -250,9 +252,21 @@ export default function Command() {
       })}
       {!isLoading && shown.length === 0 && (
         <List.EmptyView
-          title={folderSearch ? "Папка не найдена" : folderId === ALL ? "Программ не найдено" : "В этой папке пусто"}
+          title={
+            roots.length === 0
+              ? "Папка не выбрана"
+              : folderSearch
+                ? "Папка не найдена"
+                : folderId === ALL
+                  ? "Программ не найдено"
+                  : "В этой папке пусто"
+          }
           description={
-            folderSearch || folderId === ALL ? undefined : "Переложи сюда программу через действие «В папку»"
+            roots.length === 0
+              ? "Raycast Settings → Extensions → AppLaunch"
+              : folderSearch || folderId === ALL
+                ? undefined
+                : "Переложи сюда программу через действие «В папку»"
           }
         />
       )}

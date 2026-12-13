@@ -1,28 +1,29 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { Application, getApplications } from "@raycast/api";
-import { isListedApp } from "./filter";
+import { DEFAULT_ROOTS, isListedApp } from "./filter";
 import { canonicalAppPath, versionByPath } from "./versions";
 
 const execFileAsync = promisify(execFile);
 
 export type ListedApp = Application & { version?: string };
 
-export async function loadApps(showVersions = true): Promise<ListedApp[]> {
+export async function loadApps(showVersions = true, roots: readonly string[] = DEFAULT_ROOTS): Promise<ListedApp[]> {
+  if (roots.length === 0) return [];
   const [installed, onDisk, versions] = await Promise.all([
     getApplications(),
-    listOnDisk(),
-    showVersions ? loadVersions() : Promise.resolve(new Map<string, string>()),
+    listOnDisk(roots),
+    showVersions ? loadVersions(roots) : Promise.resolve(new Map<string, string>()),
   ]);
   const byPath = new Map<string, ListedApp>();
 
   for (const app of installed) {
-    if (!isListedApp(app.path)) continue;
+    if (!isListedApp(app.path, roots)) continue;
     byPath.set(canonicalAppPath(app.path), app);
   }
 
   for (const path of onDisk) {
-    if (!isListedApp(path)) continue;
+    if (!isListedApp(path, roots)) continue;
     const key = canonicalAppPath(path);
     if (byPath.has(key)) continue;
     const fileName = path.slice(path.lastIndexOf("/") + 1).replace(/\.app$/, "");
@@ -37,8 +38,7 @@ export async function loadApps(showVersions = true): Promise<ListedApp[]> {
   return [...byPath.values()].sort((a, b) => a.name.localeCompare(b.name, "ru"));
 }
 
-async function loadVersions(): Promise<Map<string, string>> {
-  const roots = ["/Applications", "/System/Applications"];
+async function loadVersions(roots: readonly string[]): Promise<Map<string, string>> {
   const chunks = await Promise.all(
     roots.map(async (root) => {
       try {
@@ -62,18 +62,16 @@ async function loadVersions(): Promise<Map<string, string>> {
   return versions;
 }
 
-async function listOnDisk(): Promise<string[]> {
-  try {
-    const { stdout } = await execFileAsync("/usr/bin/find", [
-      "/Applications",
-      "/System/Applications",
-      "-name",
-      "*.app",
-      "-prune",
-      "-print",
-    ]);
-    return stdout.split("\n").filter((line) => line.length > 0);
-  } catch {
-    return [];
-  }
+async function listOnDisk(roots: readonly string[]): Promise<string[]> {
+  const chunks = await Promise.all(
+    roots.map(async (root) => {
+      try {
+        const { stdout } = await execFileAsync("/usr/bin/find", [root, "-name", "*.app", "-prune", "-print"]);
+        return stdout.split("\n").filter((line) => line.length > 0);
+      } catch {
+        return [];
+      }
+    }),
+  );
+  return chunks.flat();
 }

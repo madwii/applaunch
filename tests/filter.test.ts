@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isListedApp, parentLabel } from "../src/filter.ts";
+import { isListedApp, parentLabel, searchRoots } from "../src/filter.ts";
 
 test("берёт программы из Applications и System Applications", () => {
   assert.equal(isListedApp("/Applications/Safari.app"), true);
@@ -16,6 +16,37 @@ test("прячет служебные программы внутри чужог
   assert.equal(isListedApp("/Users/example/Applications/Example.app"), false);
   assert.equal(isListedApp("/opt/homebrew/Caskroom/foo/Foo.app"), false);
   assert.equal(isListedApp("/Applications"), false);
+});
+
+test("настройки выбирают папки поиска", () => {
+  assert.deepEqual(searchRoots({ includeApplications: true, includeSystemApplications: true }), [
+    "/Applications",
+    "/System/Applications",
+  ]);
+
+  const home = searchRoots({
+    includeApplications: false,
+    includeSystemApplications: false,
+    extraDirectory: "/Users/example/Applications/",
+  });
+  assert.deepEqual(home, ["/Users/example/Applications"]);
+  assert.equal(isListedApp("/Users/example/Applications/Example.app", home), true);
+  assert.equal(isListedApp("/Applications/Safari.app", home), false);
+  assert.equal(parentLabel("/Users/example/Applications/Tools/Example.app", home), "Tools");
+
+  assert.deepEqual(
+    searchRoots({
+      includeApplications: true,
+      includeSystemApplications: true,
+      extraDirectory: "/Applications/",
+    }),
+    ["/Applications", "/System/Applications"],
+  );
+  assert.deepEqual(
+    searchRoots({ includeApplications: false, includeSystemApplications: false, extraDirectory: "/" }),
+    [],
+  );
+  assert.deepEqual(searchRoots({ includeApplications: false, includeSystemApplications: false, extraDirectory: "" }), []);
 });
 
 test("показывает папку, в которой лежит программа", () => {

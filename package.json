@@ -2,7 +2,7 @@
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "raycast-apps",
   "title": "AppLaunch",
-  "description": "Список программ из Applications и быстрый запуск по своим папкам",
+  "description": "Apps from Applications, with quick launch from your own folders",
   "icon": "icon.png",
   "author": "kor",
   "license": "MIT",
@@ -16,6 +16,34 @@
       "description": "Открыть программу. Enter запускает сразу.",
       "mode": "view",
       "keywords": ["launchpad", "приложения", "apps", "applaunch"]
+    }
+  ],
+  "preferences": [
+    {
+      "name": "includeApplications",
+      "type": "checkbox",
+      "required": false,
+      "title": "Where to look",
+      "label": "/Applications",
+      "description": "Apps from this folder",
+      "default": true
+    },
+    {
+      "name": "includeSystemApplications",
+      "type": "checkbox",
+      "required": false,
+      "title": "",
+      "label": "/System/Applications",
+      "description": "Apps from the system folder",
+      "default": true
+    },
+    {
+      "name": "extraDirectory",
+      "type": "directory",
+      "required": false,
+      "title": "Another folder",
+      "description": "One more folder with apps. You can leave it empty.",
+      "placeholder": "Not selected"
     }
   ],
   "dependencies": {

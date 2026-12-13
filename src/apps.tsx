@@ -6,7 +6,6 @@ import {
   Form,
   Icon,
   List,
-  getPreferenceValues,
   showToast,
   Toast,
   useNavigation,
@@ -15,22 +14,37 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { parentLabel } from "./filter";
 import { appsInFolders, folderTitle, lowercaseFolders } from "./folders";
 import { ListedApp, loadApps } from "./load-apps";
-import { Folder, newFolderId, loadStore, saveStore, Store } from "./storage";
+import { Folder, newFolderId, loadShowVersions, loadStore, saveShowVersions, saveStore, Store } from "./storage";
 
 const ALL = "all";
 
 export default function Command() {
-  const { showVersions } = getPreferenceValues<{ showVersions: boolean }>();
   const { push } = useNavigation();
   const [apps, setApps] = useState<ListedApp[]>([]);
   const [store, setStore] = useState<Store>({ folders: [], byPath: {} });
   const [folderId, setFolderId] = useState(ALL);
   const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [showVersions, setShowVersions] = useState<boolean | null>(null);
   const storeRef = useRef(store);
   storeRef.current = store;
 
   useEffect(() => {
+    let cancelled = false;
+    loadShowVersions()
+      .then((show) => {
+        if (!cancelled) setShowVersions(show);
+      })
+      .catch(() => {
+        if (!cancelled) setShowVersions(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (showVersions === null) return;
     let cancelled = false;
     Promise.all([loadApps(showVersions), loadStore()])
       .then(async ([nextApps, loaded]) => {
@@ -197,6 +211,19 @@ export default function Command() {
                   />
                 </ActionPanel.Submenu>
                 <Action.ShowInFinder title="Показать в Finder" path={app.path} />
+                {showVersions !== null && (
+                  <ActionPanel.Section>
+                    <Action
+                      title="Show version"
+                      icon={showVersions ? Icon.Check : Icon.Circle}
+                      onAction={() => {
+                        const next = !showVersions;
+                        setShowVersions(next);
+                        void saveShowVersions(next);
+                      }}
+                    />
+                  </ActionPanel.Section>
+                )}
                 {selectedFolder && (
                   <ActionPanel.Section>
                     <Action

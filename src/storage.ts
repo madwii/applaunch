@@ -11,7 +11,17 @@ export type Store = {
 };
 
 const KEY = "apps-folders";
+const SHOW_VERSIONS_KEY = "apps-show-versions";
 const EMPTY: Store = { folders: [], byPath: {} };
+
+export async function loadShowVersions(): Promise<boolean> {
+  const raw = await LocalStorage.getItem<string>(SHOW_VERSIONS_KEY);
+  return raw !== "0";
+}
+
+export async function saveShowVersions(show: boolean): Promise<void> {
+  await LocalStorage.setItem(SHOW_VERSIONS_KEY, show ? "1" : "0");
+}
 
 export function newFolderId(): string {
   return `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;

@@ -18,17 +18,6 @@
       "keywords": ["launchpad", "приложения", "apps", "applaunch"]
     }
   ],
-  "preferences": [
-    {
-      "name": "showVersions",
-      "type": "checkbox",
-      "required": false,
-      "title": "Version",
-      "label": "Show version",
-      "description": "Version number on the right, before the folder",
-      "default": true
-    }
-  ],
   "dependencies": {
     "@raycast/api": "^1.103.0"
   },

@@ -7,13 +7,16 @@ import {
   Icon,
   List,
   getPreferenceValues,
+  open,
   showToast,
   Toast,
   useNavigation,
 } from "@raycast/api";
+import { existsSync, watch, type FSWatcher } from "node:fs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parentLabel, ScanChoice, searchRoots } from "./filter";
 import { appsInFolders, folderTitle, lowercaseFolders } from "./folders";
+import { dropMissingAssignments } from "./installed";
 import { ListedApp, loadApps } from "./load-apps";
 import { Folder, newFolderId, loadShowVersions, loadStore, saveShowVersions, saveStore, Store } from "./storage";
 
@@ -52,10 +55,11 @@ export default function Command() {
       .then(async ([nextApps, loaded]) => {
         if (cancelled) return;
         const normalized = lowercaseFolders(loaded);
-        if (normalized.changed) await saveStore(normalized.store);
+        const cleaned = dropMissingAssignments(normalized.store, roots);
+        if (normalized.changed || cleaned !== normalized.store) await saveStore(cleaned);
         if (cancelled) return;
         setApps(nextApps);
-        setStore(normalized.store);
+        setStore(cleaned);
       })
       .catch(async (error: unknown) => {
         await showToast({
@@ -69,6 +73,51 @@ export default function Command() {
       });
     return () => {
       cancelled = true;
+    };
+  }, [showVersions, roots]);
+
+  useEffect(() => {
+    if (showVersions === null) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let seq = 0;
+    const watchers: FSWatcher[] = [];
+
+    const refresh = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        const id = ++seq;
+        void loadApps(showVersions, roots)
+          .then(async (nextApps) => {
+            if (cancelled || id !== seq) return;
+            setApps(nextApps);
+            const cleaned = dropMissingAssignments(storeRef.current, roots);
+            if (cleaned === storeRef.current) return;
+            await saveStore(cleaned);
+            if (cancelled || id !== seq) return;
+            storeRef.current = cleaned;
+            setStore(cleaned);
+          })
+          .catch(() => {
+            // Keep the list already on screen when a refresh fails.
+          });
+      }, 400);
+    };
+
+    for (const root of roots) {
+      try {
+        const watcher = watch(root, { recursive: true }, refresh);
+        watcher.on("error", () => watcher.close());
+        watchers.push(watcher);
+      } catch {
+        // The extra folder may be missing. The scan already skips it.
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      for (const watcher of watchers) watcher.close();
     };
   }, [showVersions, roots]);
 
@@ -157,6 +206,15 @@ export default function Command() {
     push(<FolderNameForm heading={heading} initial={initial} onSave={onSave} />);
   }
 
+  async function launch(path: string) {
+    if (!existsSync(path)) {
+      setApps((current) => current.filter((app) => app.path !== path));
+      await showToast({ style: Toast.Style.Failure, title: "App is no longer installed" });
+      return;
+    }
+    await open(path);
+  }
+
   const selectedFolder = store.folders.find((folder) => folder.id === folderId);
   const folderSearch = query.trimStart().startsWith("#");
   const shown = folderSearch ? appsInFolders(apps, store, query) : visible;
@@ -189,7 +247,7 @@ export default function Command() {
             accessories={rowAccessories(showVersions ? app.version : undefined, assigned?.name)}
             actions={
               <ActionPanel>
-                <Action.Open title="Open" target={app.path} />
+                <Action title="Open" icon={Icon.ArrowRight} onAction={() => void launch(app.path)} />
                 <ActionPanel.Submenu title="Move to folder" icon={Icon.Folder}>
                   {assigned && (
                     <Action

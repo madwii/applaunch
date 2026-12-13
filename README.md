@@ -8,7 +8,7 @@
 
 Нужны macOS, открытый [Raycast](https://www.raycast.com/) с входом в аккаунт и Node.js 22.22.2 или новее.
 
-Текущий релиз исходников: [v1.0.2](https://github.com/madwii/applaunch/releases/tag/v1.0.2).
+Текущий релиз исходников: [v1.0.3](https://github.com/madwii/applaunch/releases/tag/v1.0.3).
 
 ```bash
 git clone https://github.com/madwii/applaunch.git
@@ -36,6 +36,7 @@ npm run dev
 - 🎚️ Actions → **Show version** показывает или прячет номера. Галочка значит, что номера видны, кружок — что скрыты. Выбор запоминается.
 - ⚙️ Папки поиска задаются в настройках расширения: Raycast Settings → Extensions → AppLaunch. Секция **Where to look**: две галочки, `/Applications` и `/System/Applications`. Ниже **Another folder** — ещё одна своя папка. По умолчанию обе галочки включены.
 - ✏️ Когда открыта своя папка, в Actions есть Rename folder и Delete folder. Удаление папки не удаляет программы: они остаются в All.
+- 🗑️ Удалённая программа пропадает из списка. Связь с папкой тоже пропадает. Сама папка остаётся.
 
 Серая подпись рядом с именем — каталог на диске, например `Utilities`. Это не своя папка и в фильтр справа она не попадает.
 

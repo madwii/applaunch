@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { Application, getApplications } from "@raycast/api";
 import { DEFAULT_ROOTS, isListedApp } from "./filter";
+import { isInstalledBundle } from "./installed";
 import { canonicalAppPath, versionByPath } from "./versions";
 
 const execFileAsync = promisify(execFile);
@@ -18,12 +19,12 @@ export async function loadApps(showVersions = true, roots: readonly string[] = D
   const byPath = new Map<string, ListedApp>();
 
   for (const app of installed) {
-    if (!isListedApp(app.path, roots)) continue;
+    if (!isListedApp(app.path, roots) || !isInstalledBundle(app.path)) continue;
     byPath.set(canonicalAppPath(app.path), app);
   }
 
   for (const path of onDisk) {
-    if (!isListedApp(path, roots)) continue;
+    if (!isListedApp(path, roots) || !isInstalledBundle(path)) continue;
     const key = canonicalAppPath(path);
     if (byPath.has(key)) continue;
     const fileName = path.slice(path.lastIndexOf("/") + 1).replace(/\.app$/, "");

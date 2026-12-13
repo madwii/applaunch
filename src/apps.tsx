@@ -6,6 +6,7 @@ import {
   Form,
   Icon,
   List,
+  getPreferenceValues,
   showToast,
   Toast,
   useNavigation,
@@ -19,6 +20,7 @@ import { Folder, newFolderId, loadStore, saveStore, Store } from "./storage";
 const ALL = "all";
 
 export default function Command() {
+  const { showVersions } = getPreferenceValues<{ showVersions: boolean }>();
   const { push } = useNavigation();
   const [apps, setApps] = useState<ListedApp[]>([]);
   const [store, setStore] = useState<Store>({ folders: [], byPath: {} });
@@ -30,7 +32,7 @@ export default function Command() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([loadApps(), loadStore()])
+    Promise.all([loadApps(showVersions), loadStore()])
       .then(async ([nextApps, loaded]) => {
         if (cancelled) return;
         const normalized = lowercaseFolders(loaded);
@@ -52,7 +54,7 @@ export default function Command() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [showVersions]);
 
   useEffect(() => {
     if (folderId !== ALL && !store.folders.some((folder) => folder.id === folderId)) {
@@ -168,7 +170,7 @@ export default function Command() {
             title={app.name}
             subtitle={where}
             icon={{ fileIcon: app.path }}
-            accessories={rowAccessories(app.version, assigned?.name)}
+            accessories={rowAccessories(showVersions ? app.version : undefined, assigned?.name)}
             actions={
               <ActionPanel>
                 <Action.Open title="Открыть" target={app.path} />

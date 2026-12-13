@@ -8,8 +8,12 @@ const execFileAsync = promisify(execFile);
 
 export type ListedApp = Application & { version?: string };
 
-export async function loadApps(): Promise<ListedApp[]> {
-  const [installed, onDisk, versions] = await Promise.all([getApplications(), listOnDisk(), loadVersions()]);
+export async function loadApps(showVersions = true): Promise<ListedApp[]> {
+  const [installed, onDisk, versions] = await Promise.all([
+    getApplications(),
+    listOnDisk(),
+    showVersions ? loadVersions() : Promise.resolve(new Map<string, string>()),
+  ]);
   const byPath = new Map<string, ListedApp>();
 
   for (const app of installed) {

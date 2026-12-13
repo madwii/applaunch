@@ -2,7 +2,6 @@ import {
   Action,
   ActionPanel,
   Alert,
-  Application,
   confirmAlert,
   Form,
   Icon,
@@ -14,14 +13,14 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parentLabel } from "./filter";
 import { appsInFolders, folderTitle, lowercaseFolders } from "./folders";
-import { loadApps } from "./load-apps";
+import { ListedApp, loadApps } from "./load-apps";
 import { Folder, newFolderId, loadStore, saveStore, Store } from "./storage";
 
 const ALL = "all";
 
 export default function Command() {
   const { push } = useNavigation();
-  const [apps, setApps] = useState<Application[]>([]);
+  const [apps, setApps] = useState<ListedApp[]>([]);
   const [store, setStore] = useState<Store>({ folders: [], byPath: {} });
   const [folderId, setFolderId] = useState(ALL);
   const [query, setQuery] = useState("");
@@ -169,7 +168,7 @@ export default function Command() {
             title={app.name}
             subtitle={where}
             icon={{ fileIcon: app.path }}
-            accessories={assigned ? [{ text: assigned.name }] : undefined}
+            accessories={rowAccessories(app.version, assigned?.name)}
             actions={
               <ActionPanel>
                 <Action.Open title="Открыть" target={app.path} />
@@ -230,6 +229,13 @@ export default function Command() {
       )}
     </List>
   );
+}
+
+function rowAccessories(version?: string, folder?: string) {
+  const accessories = [];
+  if (version) accessories.push({ text: version });
+  if (folder) accessories.push({ text: folder });
+  return accessories.length > 0 ? accessories : undefined;
 }
 
 function assign(current: Store, path: string, folderId: string): Store {

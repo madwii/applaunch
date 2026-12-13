@@ -2,6 +2,7 @@ import {
   Action,
   ActionPanel,
   Alert,
+  Color,
   confirmAlert,
   Form,
   Icon,
@@ -231,9 +232,15 @@ export default function Command() {
   );
 }
 
+const versionColor = {
+  light: "rgba(60, 60, 67, 0.45)",
+  dark: "rgba(235, 235, 245, 0.38)",
+  adjustContrast: false,
+} as unknown as Color;
+
 function rowAccessories(version?: string, folder?: string) {
   const accessories = [];
-  if (version) accessories.push({ text: version });
+  if (version) accessories.push({ text: { value: version, color: versionColor } });
   if (folder) accessories.push({ text: folder });
   return accessories.length > 0 ? accessories : undefined;
 }

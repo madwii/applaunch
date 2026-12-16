@@ -29,4 +29,10 @@ test("читает версию, в том числе у пути с пробе�
   );
   assert.equal(again.get("/Applications/Safari.app"), "2.0");
   assert.equal(versionByPath('/Applications/Blank.app   kMDItemVersion = ""').size, 0);
+  assert.equal(
+    versionByPath(
+      "/Applications/Activity Monitor.app   kMDItemVersion = 10.14   kMDItemExecutableArchitectures = (",
+    ).get("/Applications/Activity Monitor.app"),
+    "10.14",
+  );
 });

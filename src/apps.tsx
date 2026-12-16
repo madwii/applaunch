@@ -19,7 +19,17 @@ import { appsInFolders, assign, folderTitle, lowercaseFolders, removeFolder, una
 import { dropMissingAssignments } from "./installed";
 import { ListedApp, loadApps } from "./load-apps";
 import { rowAccessories } from "./row";
-import { Folder, newFolderId, loadShowVersions, loadStore, saveShowVersions, saveStore, Store } from "./storage";
+import {
+  Folder,
+  newFolderId,
+  loadShowArchitecture,
+  loadShowVersions,
+  loadStore,
+  saveShowArchitecture,
+  saveShowVersions,
+  saveStore,
+  Store,
+} from "./storage";
 
 const ALL = "all";
 
@@ -31,18 +41,23 @@ export default function Command() {
   const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [showVersions, setShowVersions] = useState<boolean | null>(null);
+  const [showArchitectures, setShowArchitectures] = useState<boolean | null>(null);
   const roots = useMemo(() => searchRoots(getPreferenceValues<ScanChoice>()), []);
   const storeRef = useRef(store);
   storeRef.current = store;
 
   useEffect(() => {
     let cancelled = false;
-    loadShowVersions()
-      .then((show) => {
-        if (!cancelled) setShowVersions(show);
+    Promise.all([loadShowVersions(), loadShowArchitecture()])
+      .then(([versions, architectures]) => {
+        if (cancelled) return;
+        setShowVersions(versions);
+        setShowArchitectures(architectures);
       })
       .catch(() => {
-        if (!cancelled) setShowVersions(true);
+        if (cancelled) return;
+        setShowVersions(true);
+        setShowArchitectures(false);
       });
     return () => {
       cancelled = true;
@@ -50,9 +65,9 @@ export default function Command() {
   }, []);
 
   useEffect(() => {
-    if (showVersions === null) return;
+    if (showVersions === null || showArchitectures === null) return;
     let cancelled = false;
-    Promise.all([loadApps(showVersions, roots), loadStore()])
+    Promise.all([loadApps(showVersions, roots, showArchitectures), loadStore()])
       .then(async ([nextApps, loaded]) => {
         if (cancelled) return;
         const normalized = lowercaseFolders(loaded);
@@ -75,10 +90,10 @@ export default function Command() {
     return () => {
       cancelled = true;
     };
-  }, [showVersions, roots]);
+  }, [showVersions, showArchitectures, roots]);
 
   useEffect(() => {
-    if (showVersions === null) return;
+    if (showVersions === null || showArchitectures === null) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let seq = 0;
@@ -88,7 +103,7 @@ export default function Command() {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         const id = ++seq;
-        void loadApps(showVersions, roots)
+        void loadApps(showVersions, roots, showArchitectures)
           .then(async (nextApps) => {
             if (cancelled || id !== seq) return;
             setApps(nextApps);
@@ -120,7 +135,7 @@ export default function Command() {
       if (timer) clearTimeout(timer);
       for (const watcher of watchers) watcher.close();
     };
-  }, [showVersions, roots]);
+  }, [showVersions, showArchitectures, roots]);
 
   useEffect(() => {
     if (folderId !== ALL && !store.folders.some((folder) => folder.id === folderId)) {
@@ -239,7 +254,11 @@ export default function Command() {
             title={app.name}
             subtitle={where}
             icon={{ fileIcon: app.path }}
-            accessories={rowAccessories(showVersions ? app.version : undefined, assigned?.name)}
+            accessories={rowAccessories(
+              showVersions ? app.version : undefined,
+              showArchitectures ? app.architecture : undefined,
+              assigned?.name,
+            )}
             actions={
               <ActionPanel>
                 <Action title="Open" icon={Icon.ArrowRight} onAction={() => void launch(app.path)} />
@@ -266,7 +285,7 @@ export default function Command() {
                   />
                 </ActionPanel.Submenu>
                 <Action.ShowInFinder title="Show in Finder" path={app.path} />
-                {showVersions !== null && (
+                {showVersions !== null && showArchitectures !== null && (
                   <ActionPanel.Section>
                     <Action
                       title="Show version"
@@ -275,6 +294,15 @@ export default function Command() {
                         const next = !showVersions;
                         setShowVersions(next);
                         void saveShowVersions(next);
+                      }}
+                    />
+                    <Action
+                      title="Show architecture"
+                      icon={showArchitectures ? Icon.Check : Icon.Circle}
+                      onAction={() => {
+                        const next = !showArchitectures;
+                        setShowArchitectures(next);
+                        void saveShowArchitecture(next);
                       }}
                     />
                   </ActionPanel.Section>

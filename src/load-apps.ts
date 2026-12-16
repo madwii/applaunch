@@ -3,13 +3,18 @@ import { promisify } from "node:util";
 import { Application, getApplications } from "@raycast/api";
 import { DEFAULT_ROOTS, isListedApp } from "./filter";
 import { isInstalledBundle } from "./installed";
+import { architectureOfBundle } from "./architecture";
 import { canonicalAppPath, versionByPath } from "./versions";
 
 const execFileAsync = promisify(execFile);
 
-export type ListedApp = Application & { version?: string };
+export type ListedApp = Application & { version?: string; architecture?: string };
 
-export async function loadApps(showVersions = true, roots: readonly string[] = DEFAULT_ROOTS): Promise<ListedApp[]> {
+export async function loadApps(
+  showVersions = true,
+  roots: readonly string[] = DEFAULT_ROOTS,
+  showArchitectures = false,
+): Promise<ListedApp[]> {
   if (roots.length === 0) return [];
   const [installed, onDisk, versions] = await Promise.all([
     getApplications(),
@@ -36,7 +41,24 @@ export async function loadApps(showVersions = true, roots: readonly string[] = D
     if (version) byPath.set(key, { ...app, version });
   }
 
+  if (showArchitectures) await attachArchitectures(byPath);
+
   return [...byPath.values()].sort((a, b) => a.name.localeCompare(b.name, "ru"));
+}
+
+async function attachArchitectures(byPath: Map<string, ListedApp>): Promise<void> {
+  const keys = [...byPath.keys()];
+  let index = 0;
+  async function worker(): Promise<void> {
+    while (index < keys.length) {
+      const key = keys[index];
+      index += 1;
+      const architecture = await architectureOfBundle(key);
+      const app = byPath.get(key);
+      if (architecture && app) byPath.set(key, { ...app, architecture });
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(16, keys.length) }, () => worker()));
 }
 
 async function loadVersions(roots: readonly string[]): Promise<Map<string, string>> {

@@ -12,6 +12,7 @@ export type Store = {
 
 const KEY = "apps-folders";
 const SHOW_VERSIONS_KEY = "apps-show-versions";
+const SHOW_ARCHITECTURE_KEY = "apps-show-architecture";
 const EMPTY: Store = { folders: [], byPath: {} };
 
 export async function loadShowVersions(): Promise<boolean> {
@@ -21,6 +22,16 @@ export async function loadShowVersions(): Promise<boolean> {
 
 export async function saveShowVersions(show: boolean): Promise<void> {
   await LocalStorage.setItem(SHOW_VERSIONS_KEY, show ? "1" : "0");
+}
+
+/** Off until the user turns it on. A missing key stays off and does not touch the version flag. */
+export async function loadShowArchitecture(): Promise<boolean> {
+  const raw = await LocalStorage.getItem<string>(SHOW_ARCHITECTURE_KEY);
+  return raw === "1";
+}
+
+export async function saveShowArchitecture(show: boolean): Promise<void> {
+  await LocalStorage.setItem(SHOW_ARCHITECTURE_KEY, show ? "1" : "0");
 }
 
 export function newFolderId(): string {
